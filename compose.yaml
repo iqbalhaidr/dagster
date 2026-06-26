@@ -1,5 +1,3 @@
-version: '3.7'
-
 services:
   rawdb_postgre:
     image: postgres:16
@@ -97,9 +95,9 @@ services:
       dagster_postgre:
         condition: service_healthy
       dagster_project_1:
-        condition: service_healthy
+        condition: service_started
       dagster_project_2:
-        condition: service_healthy
+        condition: service_started
 
   # This service runs the dagster-daemon process, which is responsible for taking runs
   # off of the queue and launching them, as well as creating runs from schedules or sensors.

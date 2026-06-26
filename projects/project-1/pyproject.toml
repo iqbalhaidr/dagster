@@ -5,6 +5,9 @@ version = "0.1.0"
 dependencies = [
     "dagster==1.13.10",
     "dagster-duckdb>=0.29.10",
+    "duckdb>=1.5.4",
+    "numpy>=2.2.6",
+    "pandas>=2.3.3",
 ]
 
 [dependency-groups]

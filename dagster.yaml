@@ -24,13 +24,19 @@ run_launcher:
   class: DockerRunLauncher
   config:
     env_vars:
+      # These are needed by the storage config in dagster.yaml
       - DAGSTER_PG_USERNAME
       - DAGSTER_PG_PASSWORD
       - DAGSTER_PG_HOSTNAME
       - DAGSTER_PG_DBNAME
       - DAGSTER_PG_PORT
-    network:
-      name: dagster_network
+      # These are needed by your project code
+      - DAGSTER_POSTGRES_USER=$(DAGSTER_PG_USERNAME)
+      - DAGSTER_POSTGRES_PASSWORD=$(DAGSTER_PG_PASSWORD)
+      - DAGSTER_POSTGRES_HOST=$(DAGSTER_PG_HOSTNAME)
+      - DAGSTER_POSTGRES_DB=$(DAGSTER_PG_DBNAME)
+    networks:
+      - dagster_network
     container_kwargs:
       volumes:
         - /home/ihaidar/Projects/kp-telkom/dagster-workspace/data_warehouse:/tmp/data_warehouse

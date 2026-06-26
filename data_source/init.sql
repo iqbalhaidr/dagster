@@ -67,8 +67,8 @@ CREATE TABLE IF NOT EXISTS order_payment (
 
 CREATE TABLE IF NOT EXISTS geolocation (
     geolocation_zip_code_prefix char(5),
-    geolocation_lat             numeric(17, 15),
-    geolocation_lng             numeric(17, 15),
+    geolocation_lat             double precision,
+    geolocation_lng             double precision,
     customer_city               varchar,
     customer_state              char(2)
 );
