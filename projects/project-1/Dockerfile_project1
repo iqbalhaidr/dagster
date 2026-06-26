@@ -1,0 +1,19 @@
+FROM python:3.10-slim
+
+RUN pip install \
+    dagster \
+    dagster-postgres \
+    dagster-docker \
+    dagster-duckdb
+
+# Add code location code
+WORKDIR /opt/dagster/app/src
+COPY ./ /opt/dagster/app
+
+# Run dagster code server on port 4266
+EXPOSE 4266
+
+HEALTHCHECK --timeout=1s --start-period=3s --interval=3s --retries=20 CMD ["dagster", "api", "grpc-health-check", "-p", "4266"]
+
+# CMD allows this to be overridden from run launchers or executors to execute runs and steps
+CMD ["dagster", "api", "grpc", "--module-name", "project_1.definitions", "--host", "0.0.0.0", "--port", "4266"]

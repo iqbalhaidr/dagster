@@ -1,0 +1,12 @@
+directory_type = "workspace"
+
+[workspace]
+
+[[workspace.projects]]
+path = "project-1"
+
+[[workspace.projects]]
+path = "projects/project-1"
+
+[[workspace.projects]]
+path = "projects/project-2"

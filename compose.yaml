@@ -1,0 +1,133 @@
+version: '3.7'
+
+services:
+  rawdb_postgre:
+    image: postgres:16
+    container_name: rawdb_postgre
+    ports:
+      - "${RAWDB_PG_HOST_PORT}:5432"
+    volumes:
+      # Copy initialization code
+      - ./data_source/init.sql:/docker-entrypoint-initdb.d/init.sql
+      # Copy csv files
+      - ./data_source/commerce:/tmp/csv/commerce
+      - ./data_source/marketing:/tmp/csv/marketing
+      # Persist data
+      - ./data_source/pg_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${RAWDB_PG_USER}
+      POSTGRES_PASSWORD: ${RAWDB_PG_PASS}
+    networks:
+      - dagster_network
+
+  dagster_postgre:
+    image: postgres:11
+    container_name: dagster_postgre
+    environment:
+      POSTGRES_USER: ${DAGSTER_PG_USERNAME}
+      POSTGRES_PASSWORD: ${DAGSTER_PG_PASSWORD}
+      POSTGRES_DB: ${DAGSTER_PG_DBNAME}
+    networks:
+      - dagster_network
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DAGSTER_PG_USERNAME} -d ${DAGSTER_PG_DBNAME}']
+      interval: 10s
+      timeout: 8s
+      retries: 5
+
+  dagster_project_1:
+    build:
+      context: ./projects/project-1
+      dockerfile: ./Dockerfile_project1
+    container_name: dagster_project_1
+    image: dagster_project_1
+    restart: always
+    volumes:
+    - ./data_warehouse:/tmp/data_warehouse/
+    environment:
+      DAGSTER_POSTGRES_USER: ${DAGSTER_PG_USERNAME}
+      DAGSTER_POSTGRES_PASSWORD: ${DAGSTER_PG_PASSWORD}
+      DAGSTER_POSTGRES_DB: ${DAGSTER_PG_DBNAME}
+      DAGSTER_POSTGRES_HOST: ${DAGSTER_PG_HOSTNAME}
+      DAGSTER_CURRENT_IMAGE: 'dagster_project_1'
+    networks:
+      - dagster_network
+
+  dagster_project_2:
+    build:
+      context: ./projects/project-2
+      dockerfile: ./Dockerfile_project2
+    container_name: dagster_project_2
+    image: dagster_project_2
+    restart: always
+    environment:
+      DAGSTER_POSTGRES_USER: ${DAGSTER_PG_USERNAME}
+      DAGSTER_POSTGRES_PASSWORD: ${DAGSTER_PG_PASSWORD}
+      DAGSTER_POSTGRES_DB: ${DAGSTER_PG_DBNAME}
+      DAGSTER_POSTGRES_HOST: ${DAGSTER_PG_HOSTNAME}
+      DAGSTER_CURRENT_IMAGE: 'dagster_project_2'
+    networks:
+      - dagster_network
+
+  dagster_webserver:
+    build:
+      context: .
+      dockerfile: ./Dockerfile_dagster
+    entrypoint:
+      - dagster-webserver
+      - -h
+      - '0.0.0.0'
+      - -p
+      - '3000'
+      - -w
+      - workspace.yaml
+    container_name: dagster_webserver
+    expose:
+      - '3000'
+    ports:
+      - '3000:3000'
+    env_file:
+      - .env
+    volumes: # Make docker client accessible so we can terminate containers from the webserver
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /tmp/io_manager_storage:/tmp/io_manager_storage
+    networks:
+      - dagster_network
+    depends_on:
+      dagster_postgre:
+        condition: service_healthy
+      dagster_project_1:
+        condition: service_healthy
+      dagster_project_2:
+        condition: service_healthy
+
+  # This service runs the dagster-daemon process, which is responsible for taking runs
+  # off of the queue and launching them, as well as creating runs from schedules or sensors.
+  dagster_daemon:
+    build:
+      context: .
+      dockerfile: ./Dockerfile_dagster
+    entrypoint:
+      - dagster-daemon
+      - run
+    container_name: dagster_daemon
+    restart: on-failure
+    env_file:
+      - .env
+    volumes: # Make docker client accessible so we can launch containers using host docker
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /tmp/io_manager_storage:/tmp/io_manager_storage
+    networks:
+      - dagster_network
+    depends_on:
+      dagster_postgre:
+        condition: service_healthy
+      dagster_project_1:
+        condition: service_started
+      dagster_project_2:
+        condition: service_started
+
+networks:
+  dagster_network:
+    driver: bridge
+    name: dagster_network

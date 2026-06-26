@@ -1,0 +1,9 @@
+load_from:
+  - grpc_server:
+      host: dagster_project_1
+      port: 4266
+      location_name: 'dagster_project_1'
+  - grpc_server:
+      host: dagster_project_2
+      port: 4267
+      location_name: 'dagster_project_2'

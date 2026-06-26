@@ -1,0 +1,36 @@
+storage:
+  postgres:
+    postgres_db:
+      username:
+        env: DAGSTER_PG_USERNAME
+      password:
+        env: DAGSTER_PG_PASSWORD
+      hostname:
+        env: DAGSTER_PG_HOSTNAME
+      db_name:
+        env: DAGSTER_PG_DBNAME
+      port:
+        env: DAGSTER_PG_PORT
+
+telemetry:
+  enabled: false
+
+run_coordinator:
+  module: dagster.core.run_coordinator
+  class: DefaultRunCoordinator
+
+run_launcher:
+  module: dagster_docker
+  class: DockerRunLauncher
+  config:
+    env_vars:
+      - DAGSTER_PG_USERNAME
+      - DAGSTER_PG_PASSWORD
+      - DAGSTER_PG_HOSTNAME
+      - DAGSTER_PG_DBNAME
+      - DAGSTER_PG_PORT
+    network:
+      name: dagster_network
+    container_kwargs:
+      volumes:
+        - /home/ihaidar/Projects/kp-telkom/dagster-workspace/data_warehouse:/tmp/data_warehouse
